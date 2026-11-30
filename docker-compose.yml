@@ -84,7 +84,7 @@ services:
     restart: unless-stopped
 
   grafana:
-    image: grafana/grafana:13.0.2@sha256:5dad0df181cb644a14e13617b913b261a54f7d4fd4510721dba420929f35bea2
+    image: grafana/grafana:13.3.2@sha256:81556409ba48b2b922e0adb69a2511337d8ba7578f11962eefa6149a2d815101
     volumes:
       - ${CLOUDSYNC_GRAFANA_MOUNT_DIR}:/var/lib/grafana
       - ${CLOUDSYNC_OBSERVABILITY_DIR}/grafana/provisioning:/etc/grafana/provisioning:ro
