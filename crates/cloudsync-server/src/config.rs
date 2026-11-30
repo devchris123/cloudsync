@@ -1,3 +1,5 @@
+use rand::TryRngCore;
+
 pub const DEFAULT_HOST: &str = "127.0.0.1";
 pub const DEFAULT_PORT: u16 = 3050;
 pub const DEFAULT_STORAGE_DIR: &str = "cloudsync/data/files";
@@ -47,9 +49,10 @@ impl ServerConfig {
             staging_dir: DEFAULT_STAGING_DIR.into(),
             token,
             session_signing_secret: {
-                use rand::RngCore;
                 let mut key = [0u8; 32];
-                rand::rngs::OsRng.fill_bytes(&mut key);
+                rand::rngs::OsRng
+                    .try_fill_bytes(&mut key)
+                    .expect("failed to generate session secret");
                 hex::encode(key)
             },
             dbname: DEFAULT_DBNAME.into(),

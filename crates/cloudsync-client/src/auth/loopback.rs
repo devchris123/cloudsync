@@ -322,7 +322,7 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 #[allow(dead_code)]
 pub(crate) fn random_b64_32() -> String {
     let mut buf = [0u8; 32];
-    rand::thread_rng().fill_bytes(&mut buf);
+    rand::rng().fill_bytes(&mut buf);
     URL_SAFE_NO_PAD.encode(buf)
 }
 
