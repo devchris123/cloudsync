@@ -47,13 +47,13 @@ jobs:
         if: matrix.build-server
         run: cargo build --release --target ${{ matrix.target }} -p cloudsync-server
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact-name }}
           path: target/${{ matrix.target }}/release/cloudsync-client
       - name: Upload server artifact
         if: matrix.build-server
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: cloudsync-server-linux-x86_64
           path: target/${{ matrix.target }}/release/cloudsync-server
