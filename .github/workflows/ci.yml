@@ -4,16 +4,39 @@ on:
   pull_request:
     branches:
       - main
-    paths-ignore:
-      - "docs/**"
-      - "**.md"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  classify-changes:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      docs-only: ${{ steps.paths.outputs.docs-only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Check for changes outside documentation
+        id: paths
+        shell: bash
+        run: |
+          # Compare the PR merge commit with its base parent.
+          changed=$(git diff --name-only HEAD^1 HEAD -- . \
+            ':(exclude)docs/**' ':(exclude)*.md')
+          if [[ -z "$changed" ]]; then
+            echo "docs-only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs-only=false" >> "$GITHUB_OUTPUT"
+          fi
+
   lint-and-test:
+    needs: classify-changes
+    if: needs.classify-changes.outputs.docs-only == 'false'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -23,6 +46,8 @@ jobs:
       - run: cargo test
 
   build-client:
+    needs: classify-changes
+    if: needs.classify-changes.outputs.docs-only == 'false'
     strategy:
       matrix:
         include:
@@ -56,7 +81,21 @@ jobs:
           fi
 
   ci-pass:
-    needs: [lint-and-test, build-client]
+    needs: [classify-changes, lint-and-test, build-client]
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
     steps:
-      - run: "true"
+      - name: Require the expected CI jobs to succeed
+        env:
+          CLASSIFY_RESULT: ${{ needs.classify-changes.result }}
+          DOCS_ONLY: ${{ needs.classify-changes.outputs.docs-only }}
+          LINT_RESULT: ${{ needs.lint-and-test.result }}
+          CLIENT_RESULT: ${{ needs.build-client.result }}
+        run: |
+          echo "Classification: $CLASSIFY_RESULT, docs only: $DOCS_ONLY, lint and test: $LINT_RESULT, client builds: $CLIENT_RESULT"
+          test "$CLASSIFY_RESULT" = success
+          case "$DOCS_ONLY" in
+            true) test "$LINT_RESULT" = skipped && test "$CLIENT_RESULT" = skipped ;;
+            false) test "$LINT_RESULT" = success && test "$CLIENT_RESULT" = success ;;
+            *) exit 1 ;;
+          esac
