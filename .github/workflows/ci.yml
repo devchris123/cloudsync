@@ -81,24 +81,26 @@ jobs:
           fi
 
   build-server-image:
+    needs: classify-changes
+    if: needs.classify-changes.outputs.docs-only == 'false'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 2
           persist-credentials: false
-      - name: Build server image if Dockerfile changed
-        shell: bash
-        run: |
-          # The first parent of GitHub's PR merge commit is the base commit.
-          changed=$(git diff --name-only HEAD^1 HEAD -- Dockerfile)
-          if [[ -n "$changed" ]]; then
-            docker build --tag cloudsync-server:ci .
-          else
-            echo "Dockerfile unchanged. Skipping the server image build."
-          fi
+      - name: Build server image
+        run: docker build --tag cloudsync-server:ci .
+      - name: Scan server image for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
+        with:
+          image-ref: cloudsync-server:ci
+          scanners: vuln
+          format: table
+          exit-code: '0'
 
   ci-pass:
     needs: [classify-changes, lint-and-test, build-client, build-server-image]
@@ -115,9 +117,11 @@ jobs:
         run: |
           echo "Classification: $CLASSIFY_RESULT, docs only: $DOCS_ONLY, lint and test: $LINT_RESULT, client builds: $CLIENT_RESULT, server image: $IMAGE_RESULT"
           test "$CLASSIFY_RESULT" = success
-          test "$IMAGE_RESULT" = success
           case "$DOCS_ONLY" in
-            true) test "$LINT_RESULT" = skipped && test "$CLIENT_RESULT" = skipped ;;
-            false) test "$LINT_RESULT" = success && test "$CLIENT_RESULT" = success ;;
+            true) expected=skipped ;;
+            false) expected=success ;;
             *) exit 1 ;;
           esac
+          test "$LINT_RESULT" = "$expected" &&
+            test "$CLIENT_RESULT" = "$expected" &&
+            test "$IMAGE_RESULT" = "$expected"
