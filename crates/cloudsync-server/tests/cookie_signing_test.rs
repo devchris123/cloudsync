@@ -4,7 +4,7 @@ use cloudsync_server::{
     app::{bootstrap_state, create_app},
     config::ServerConfig,
 };
-use hmac::{Hmac, Mac};
+use hmac::{Hmac, KeyInit, Mac};
 use reqwest::StatusCode;
 use sha2::Sha256;
 use tower::ServiceExt;
