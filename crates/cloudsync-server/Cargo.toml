@@ -25,7 +25,7 @@ oauth2 = { version = "5", default-features = false, features = ["reqwest", "rust
 base64 = "0.22"
 rand = "0.8"
 # Web UI
-askama = "0.15"
+askama = "0.16"
 rust-embed = "8"
 hmac = "0.12"
 sha2 = "0.10"
