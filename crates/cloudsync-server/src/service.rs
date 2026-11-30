@@ -418,7 +418,7 @@ mod test {
     use crate::db::{db_file, db_usage};
     use crate::service::ServiceError::QuotaExceeded;
     use crate::service_gc;
-    use redb::Database;
+    use redb::{Database, ReadableDatabase};
     use tempfile::TempDir;
 
     fn test_service(quota: u64) -> (TempDir, Arc<Database>, TenantFileService) {

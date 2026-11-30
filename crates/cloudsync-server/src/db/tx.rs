@@ -1,3 +1,4 @@
+use redb::ReadableDatabase;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 
 /// Shared read access. Mutations require a concrete `&WriteTransaction`.
@@ -64,7 +65,7 @@ mod test {
         db_upload as uploads, db_usage as usage,
     };
     use cloudsync_common::{InitUploadRequest, Upload};
-    use redb::Database;
+    use redb::{BackendError, Database, ReadableMultimapTable};
     use std::sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -252,23 +253,23 @@ mod test {
         fail: Arc<AtomicBool>,
     }
     impl redb::StorageBackend for FailSync {
-        fn len(&self) -> std::io::Result<u64> {
+        fn len(&self) -> Result<u64, BackendError> {
             self.inner.len()
         }
-        fn read(&self, offset: u64, len: usize) -> std::io::Result<Vec<u8>> {
-            self.inner.read(offset, len)
+        fn read(&self, offset: u64, dest: &mut [u8]) -> Result<(), BackendError> {
+            self.inner.read(offset, dest)
         }
-        fn set_len(&self, len: u64) -> std::io::Result<()> {
+        fn set_len(&self, len: u64) -> Result<(), BackendError> {
             self.inner.set_len(len)
         }
-        fn write(&self, offset: u64, data: &[u8]) -> std::io::Result<()> {
+        fn write(&self, offset: u64, data: &[u8]) -> Result<(), BackendError> {
             self.inner.write(offset, data)
         }
-        fn sync_data(&self, eventual: bool) -> std::io::Result<()> {
+        fn sync_data(&self) -> Result<(), BackendError> {
             if self.fail.load(Ordering::SeqCst) {
-                Err(std::io::Error::other("test commit sync failure"))
+                Err(std::io::Error::other("test commit sync failure").into())
             } else {
-                self.inner.sync_data(eventual)
+                self.inner.sync_data()
             }
         }
     }
@@ -279,7 +280,7 @@ mod test {
         let fail = Arc::new(AtomicBool::new(false));
         let db = Database::builder()
             .create_with_backend(FailSync {
-                inner: redb::backends::FileBackend::new(file).unwrap(),
+                inner: redb::backends::FileBackend::new(file),
                 fail: fail.clone(),
             })
             .unwrap();
