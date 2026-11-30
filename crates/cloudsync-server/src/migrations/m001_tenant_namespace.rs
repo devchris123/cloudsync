@@ -1,5 +1,5 @@
 use cloudsync_common::FileMeta;
-use redb::{Database, ReadableTable};
+use redb::{Database, ReadableDatabase, ReadableTable};
 
 use crate::db::db_file::TABLE_FILES;
 

@@ -24,6 +24,7 @@ mod test {
     use super::*;
     use crate::{db::db_file::TABLE_FILES, migrations::meta::TABLE_META};
     use cloudsync_common::FileMeta;
+    use redb::{ReadableDatabase, ReadableTable};
 
     use chrono::Utc;
     use tempfile::TempDir;

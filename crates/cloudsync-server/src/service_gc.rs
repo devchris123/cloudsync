@@ -2,7 +2,9 @@ use crate::db::tx::{Transaction, with_write_transaction};
 use std::{collections::HashSet, path::Path, sync::Arc};
 
 use anyhow::{Context, Result};
-use redb::{AccessGuard, Database, MultimapValue, ReadableMultimapTable, WriteTransaction};
+use redb::{
+    AccessGuard, Database, MultimapValue, ReadableDatabase, ReadableMultimapTable, WriteTransaction,
+};
 
 use crate::{
     db::{

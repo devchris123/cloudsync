@@ -96,7 +96,7 @@ pub fn decrement_tx(
 #[cfg(test)]
 mod test {
     use super::*;
-    use redb::Database;
+    use redb::{Database, ReadableDatabase};
 
     use tempfile::TempDir;
 

@@ -158,6 +158,7 @@ mod test {
     use std::sync::Arc;
 
     use cloudsync_common::hash_bytes;
+    use redb::{ReadableDatabase, ReadableMultimapTable};
     use tempfile::TempDir;
 
     fn test_db() -> (TempDir, Database) {

@@ -474,8 +474,8 @@ Nc3GLyMxuf/cuSIU05L70Os=
             Jwks {
                 keys: vec![Jwk::Rsa {
                     kid: "test-kid".into(),
-                    n: n.into(),
-                    e: e.into(),
+                    n,
+                    e,
                 }],
             },
         )
