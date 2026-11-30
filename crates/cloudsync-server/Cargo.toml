@@ -20,10 +20,10 @@ tower = { workspace = true }
 tracing = { workspace = true }
 reqwest = { workspace = true }
 nanoid = "0.4"
-jsonwebtoken = "9"
+jsonwebtoken = "10"
 oauth2 = { version = "5", default-features = false, features = ["reqwest", "rustls-tls"] }
 base64 = "0.22"
-rand = "0.8"
+rand = "0.9"
 # Web UI
 askama = "0.16"
 rust-embed = "8"
