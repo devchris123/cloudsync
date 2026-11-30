@@ -91,14 +91,30 @@ jobs:
   release-docker:
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
       packages: write
+    env:
+      IMAGE: ghcr.io/devchris123/cloudsync-server
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build Docker image
+        run: docker build --tag "$IMAGE:$GITHUB_REF_NAME" --tag "$IMAGE:latest" .
+      - name: Scan server image for vulnerabilities
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_IMAGE_SRC: docker
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.ref_name }}
+          scanners: vuln
+          format: table
+          exit-code: '0'
       - name: Login to GHCR
-        run: echo ${{ secrets.GITHUB_TOKEN }} | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-      - name: Build and push Docker image
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Push Docker image
         run: |
-          docker build -t ghcr.io/devchris123/cloudsync-server:${{ github.ref_name }} \
-                       -t ghcr.io/devchris123/cloudsync-server:latest .
-          docker push ghcr.io/devchris123/cloudsync-server:${{ github.ref_name }}
-          docker push ghcr.io/devchris123/cloudsync-server:latest
+          docker push "$IMAGE:$GITHUB_REF_NAME"
+          docker push "$IMAGE:latest"
