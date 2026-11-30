@@ -27,7 +27,7 @@ rand = "0.8"
 # Web UI
 askama = "0.16"
 rust-embed = "8"
-hmac = "0.12"
+hmac = "0.13"
 sha2 = "0.11"
 hex = "0.4"
 mime_guess = "2"
