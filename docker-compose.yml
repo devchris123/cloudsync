@@ -27,7 +27,7 @@ services:
     restart: unless-stopped
 
   keycloak:
-    image: quay.io/keycloak/keycloak:24.0.3
+    image: quay.io/keycloak/keycloak:26.8.2-3
     environment:
       - KEYCLOAK_ADMIN=$CLOUDSYNC_KC_ADMIN
       - KEYCLOAK_ADMIN_PASSWORD=$CLOUDSYNC_KC_ADMIN_PASSWORD
