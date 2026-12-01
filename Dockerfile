@@ -2,6 +2,8 @@ FROM rust:1.100.0 AS builder
 
 WORKDIR /app
 
+RUN cargo install cargo-auditable --version 0.7.7 --locked
+
 # Copy manifests                                                                                                           
 COPY Cargo.toml Cargo.lock ./
 COPY crates/cloudsync-common/Cargo.toml crates/cloudsync-common/Cargo.toml                                                 
@@ -14,12 +16,12 @@ RUN mkdir -p crates/cloudsync-common/src && echo "" > crates/cloudsync-common/sr
     && mkdir -p crates/cloudsync-client/src && echo "fn main() {}" > crates/cloudsync-client/src/main.rs && echo "" > crates/cloudsync-client/src/lib.rs  
 
 # Build deps only (cached unless Cargo.toml/lock change)                                                                   
-RUN cargo build --release -p cloudsync-server
+RUN cargo auditable build --release --locked -p cloudsync-server
 
 # Copy real source and rebuild
 COPY . .
 RUN touch crates/cloudsync-common/src/lib.rs crates/cloudsync-server/src/main.rs crates/cloudsync-server/src/lib.rs \
-    && cargo build --release -p cloudsync-server
+    && cargo auditable build --release --locked -p cloudsync-server
 
 FROM gcr.io/distroless/cc-debian12
 
