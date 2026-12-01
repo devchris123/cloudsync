@@ -62,7 +62,7 @@ jobs:
     needs: build-client
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: write # Create the GitHub release and upload its assets.
     steps:
       - uses: actions/checkout@v7
       - name: Download all artifacts
@@ -91,8 +91,10 @@ jobs:
   release-docker:
     runs-on: ubuntu-24.04
     permissions:
-      contents: read
-      packages: write
+      attestations: write # Save the signed SBOM attestation to GitHub.
+      contents: read # Check out the source and Dockerfile.
+      id-token: write # Request an OIDC token for the signing certificate.
+      packages: write # Push the image and SBOM attestation to GHCR.
     env:
       IMAGE: ghcr.io/devchris123/cloudsync-server
     steps:
@@ -110,11 +112,32 @@ jobs:
           scanners: vuln
           format: table
           exit-code: '0'
+      - name: Generate server image SBOM
+        run: |
+          trivy image --image-src docker --format spdx-json \
+            --output "$RUNNER_TEMP/cloudsync-server.spdx.json" "$IMAGE:$GITHUB_REF_NAME"
       - name: Login to GHCR
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - name: Push Docker image
+      - name: Push versioned Docker image
+        id: push-image
+        shell: bash # Enables pipefail so a failed docker push fails the step even if tee succeeds.
         run: |
-          docker push "$IMAGE:$GITHUB_REF_NAME"
-          docker push "$IMAGE:latest"
+          docker push "$IMAGE:$GITHUB_REF_NAME" | tee "$RUNNER_TEMP/cloudsync-image-push.log"
+          digest=$(awk -v tag="$GITHUB_REF_NAME:" '$1 == tag && $2 == "digest:" { print $3 }' \
+            "$RUNNER_TEMP/cloudsync-image-push.log")
+          if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "::error::Could not determine the pushed image digest"
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: Publish server image SBOM attestation
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.push-image.outputs.digest }}
+          sbom-path: ${{ runner.temp }}/cloudsync-server.spdx.json
+          push-to-registry: true
+      - name: Push latest Docker image
+        run: docker push "$IMAGE:latest"
