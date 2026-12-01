@@ -1,4 +1,4 @@
-use rand::TryRngCore;
+use rand::TryRng;
 
 pub const DEFAULT_HOST: &str = "127.0.0.1";
 pub const DEFAULT_PORT: u16 = 3050;
@@ -50,7 +50,7 @@ impl ServerConfig {
             token,
             session_signing_secret: {
                 let mut key = [0u8; 32];
-                rand::rngs::OsRng
+                rand::rngs::SysRng
                     .try_fill_bytes(&mut key)
                     .expect("failed to generate session secret");
                 hex::encode(key)

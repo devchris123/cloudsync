@@ -23,7 +23,7 @@ nanoid = "0.4"
 jsonwebtoken = { version = "11", features = ["rust_crypto"] }
 oauth2 = { version = "5", default-features = false, features = ["reqwest", "rustls-tls"] }
 base64 = "0.22"
-rand = "0.9"
+rand = "0.10"
 # Web UI
 askama = "0.16"
 rust-embed = "8"
