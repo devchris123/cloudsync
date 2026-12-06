@@ -35,6 +35,6 @@ tempfile = "3"
 
 [dev-dependencies]
 base64 = { version = "0.22" }
-rsa = "0.9"
+rsa = "0.10"
 p256 = "0.13"
 reqwest = { workspace = true }
